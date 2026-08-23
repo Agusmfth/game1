@@ -1,0 +1,830 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lab Gerak Manusia — Game Pembelajaran IPAS</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700;800&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0A1120;
+    --panel:#111C33;
+    --panel-2:#182747;
+    --line:#2A3B60;
+    --bone:#F3EEDF;
+    --bone-dim:#B9C3D9;
+    --xray:#7FDCEC;
+    --xray-dim:#3E6A78;
+    --amber:#FFB648;
+    --amber-dim:#8A6423;
+    --good:#63D99A;
+    --good-dim:#1E5B41;
+    --bad:#FF6B6B;
+    --bad-dim:#6B2323;
+    --radius:16px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      repeating-linear-gradient(0deg, rgba(127,220,236,0.025) 0px, rgba(127,220,236,0.025) 1px, transparent 1px, transparent 3px),
+      radial-gradient(ellipse at 50% -10%, #14213D 0%, var(--ink) 60%);
+    color:var(--bone);
+    font-family:'Nunito',sans-serif;
+    min-height:100vh;
+    padding:20px 14px 60px;
+  }
+  .display{font-family:'Baloo 2',sans-serif;}
+  .mono{font-family:'JetBrains Mono',monospace;}
+  .wrap{max-width:920px;margin:0 auto;}
+
+  /* ---------- topbar ---------- */
+  .topbar{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:12px 18px;
+    margin-bottom:18px;
+    flex-wrap:wrap;
+  }
+  .brand{display:flex;align-items:center;gap:10px;}
+  .brand-mark{
+    width:34px;height:34px;border-radius:8px;
+    border:2px solid var(--xray);
+    display:flex;align-items:center;justify-content:center;
+    color:var(--xray);font-size:18px;flex-shrink:0;
+    box-shadow:0 0 0 3px rgba(127,220,236,0.08);
+  }
+  .brand-text .t1{font-family:'Baloo 2';font-weight:700;font-size:15px;letter-spacing:0.5px;color:var(--bone);}
+  .brand-text .t2{font-size:11px;color:var(--bone-dim);letter-spacing:1.5px;text-transform:uppercase;}
+  .stats{display:flex;gap:10px;flex-wrap:wrap;}
+  .stat-chip{
+    background:var(--panel-2);border:1px solid var(--line);border-radius:10px;
+    padding:6px 12px;font-size:12px;color:var(--bone-dim);display:flex;align-items:center;gap:6px;
+  }
+  .stat-chip b{color:var(--amber);font-family:'JetBrains Mono';font-size:13px;}
+
+  /* ---------- screens ---------- */
+  .screen{display:none;}
+  .screen.active{display:block;animation:fadein 0.35s ease;}
+  @keyframes fadein{from{opacity:0;transform:translateY(8px);}to{opacity:1;transform:translateY(0);}}
+
+  .scanner-frame{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:26px 22px;
+    position:relative;
+    overflow:hidden;
+  }
+  .corner{position:absolute;width:22px;height:22px;border:2px solid var(--xray-dim);opacity:0.7;}
+  .corner.tl{top:10px;left:10px;border-right:none;border-bottom:none;border-top-left-radius:8px;}
+  .corner.tr{top:10px;right:10px;border-left:none;border-bottom:none;border-top-right-radius:8px;}
+  .corner.bl{bottom:10px;left:10px;border-right:none;border-top:none;border-bottom-left-radius:8px;}
+  .corner.br{bottom:10px;right:10px;border-left:none;border-top:none;border-bottom-right-radius:8px;}
+
+  /* ---------- home ---------- */
+  .hero{text-align:center;padding:10px 10px 6px;}
+  .eyebrow{
+    font-size:11px;letter-spacing:2.5px;text-transform:uppercase;color:var(--xray);
+    font-family:'JetBrains Mono';margin-bottom:10px;
+  }
+  .hero h1{font-family:'Baloo 2';font-weight:800;font-size:clamp(26px,5vw,38px);margin:0 0 10px;color:var(--bone);}
+  .hero p{color:var(--bone-dim);max-width:520px;margin:0 auto 22px;line-height:1.6;font-size:14.5px;}
+
+  .skel-hero{position:relative;width:180px;margin:0 auto 8px;}
+  .scan-line{
+    position:absolute;left:-6%;right:-6%;height:3px;background:var(--xray);
+    box-shadow:0 0 16px 3px var(--xray);
+    animation:scan 3.2s ease-in-out infinite;opacity:0.85;
+  }
+  @keyframes scan{0%{top:2%;}50%{top:96%;}100%{top:2%;}}
+
+  .missions{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin-top:22px;}
+  .mission-card{
+    background:var(--panel-2);border:1px solid var(--line);border-radius:14px;
+    padding:18px 16px;text-align:left;cursor:pointer;transition:transform 0.15s, border-color 0.15s;
+    position:relative;
+  }
+  .mission-card:hover{transform:translateY(-3px);border-color:var(--xray-dim);}
+  .mission-card:active{transform:translateY(-1px);}
+  .mission-icon{
+    width:42px;height:42px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+    font-size:20px;margin-bottom:12px;
+  }
+  .mission-card h3{font-family:'Baloo 2';font-size:17px;margin:0 0 6px;color:var(--bone);}
+  .mission-card p{font-size:12.5px;color:var(--bone-dim);margin:0 0 12px;line-height:1.5;}
+  .mission-stars{display:flex;gap:4px;font-size:15px;color:var(--line);}
+  .mission-stars .on{color:var(--amber);}
+  .m-rangka .mission-icon{background:rgba(127,220,236,0.12);color:var(--xray);}
+  .m-sendi .mission-icon{background:rgba(255,182,72,0.12);color:var(--amber);}
+  .m-otot .mission-icon{background:rgba(255,107,107,0.12);color:var(--bad);}
+
+  .cert-cta{margin-top:18px;text-align:center;}
+
+  /* ---------- buttons ---------- */
+  .btn{
+    font-family:'Baloo 2';font-weight:600;font-size:14.5px;
+    border:none;border-radius:12px;padding:12px 22px;cursor:pointer;
+    display:inline-flex;align-items:center;gap:8px;
+    transition:transform 0.1s, filter 0.15s;
+  }
+  .btn:active{transform:scale(0.97);}
+  .btn-amber{background:var(--amber);color:#3A2400;}
+  .btn-amber:hover{filter:brightness(1.08);}
+  .btn-ghost{background:transparent;color:var(--bone-dim);border:1px solid var(--line);}
+  .btn-ghost:hover{border-color:var(--xray-dim);color:var(--bone);}
+  .btn:disabled{opacity:0.4;cursor:not-allowed;}
+
+  /* ---------- quiz screens ---------- */
+  .game-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px;flex-wrap:wrap;gap:10px;}
+  .game-title{font-family:'Baloo 2';font-size:20px;color:var(--bone);display:flex;align-items:center;gap:10px;}
+  .back-link{color:var(--bone-dim);font-size:12.5px;cursor:pointer;text-decoration:none;display:flex;align-items:center;gap:5px;}
+  .back-link:hover{color:var(--xray);}
+
+  .progress-row{display:flex;align-items:center;gap:10px;margin-bottom:18px;}
+  .progress-track{flex:1;height:8px;background:var(--panel-2);border-radius:6px;overflow:hidden;border:1px solid var(--line);}
+  .progress-fill{height:100%;background:var(--xray);border-radius:6px;transition:width 0.35s ease;}
+  .progress-label{font-family:'JetBrains Mono';font-size:11.5px;color:var(--bone-dim);white-space:nowrap;}
+
+  .timer-track{height:6px;background:var(--panel-2);border-radius:6px;overflow:hidden;margin-bottom:20px;border:1px solid var(--line);}
+  .timer-fill{height:100%;background:var(--amber);width:100%;transition:width 0.1s linear;}
+
+  .q-card{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:20px;margin-bottom:16px;}
+  .q-text{font-size:16.5px;font-weight:700;color:var(--bone);line-height:1.5;margin:0;}
+  .streak-badge{
+    display:inline-flex;align-items:center;gap:5px;background:rgba(255,182,72,0.14);
+    color:var(--amber);border-radius:20px;padding:4px 11px;font-size:12px;font-weight:700;
+    font-family:'JetBrains Mono';
+  }
+
+  .options{display:grid;grid-template-columns:1fr 1fr;gap:12px;}
+  @media(max-width:520px){.options{grid-template-columns:1fr;}}
+  .opt{
+    background:var(--panel-2);border:1.5px solid var(--line);border-radius:12px;
+    padding:14px 16px;text-align:left;cursor:pointer;color:var(--bone);font-size:14px;font-weight:600;
+    font-family:'Nunito';transition:border-color 0.15s, background 0.15s;
+    display:flex;align-items:center;gap:10px;
+  }
+  .opt:hover:not(.locked){border-color:var(--xray-dim);}
+  .opt .letter{
+    width:24px;height:24px;border-radius:7px;background:var(--ink);border:1px solid var(--line);
+    display:flex;align-items:center;justify-content:center;font-size:12px;flex-shrink:0;color:var(--bone-dim);
+    font-family:'JetBrains Mono';
+  }
+  .opt.correct{border-color:var(--good);background:rgba(99,217,154,0.1);}
+  .opt.correct .letter{background:var(--good);color:#0B2A1B;border-color:var(--good);}
+  .opt.wrong{border-color:var(--bad);background:rgba(255,107,107,0.1);}
+  .opt.wrong .letter{background:var(--bad);color:#3A0F0F;border-color:var(--bad);}
+  .opt.locked{cursor:default;}
+
+  .explain{
+    margin-top:14px;padding:13px 15px;border-radius:10px;font-size:13px;line-height:1.55;
+    background:var(--panel);border:1px solid var(--line);color:var(--bone-dim);display:none;
+  }
+  .explain.show{display:block;}
+  .explain b{color:var(--xray);}
+
+  .next-row{margin-top:18px;text-align:right;}
+
+  /* ---------- skeleton game ---------- */
+  .rangka-layout{display:grid;grid-template-columns:1fr 1.1fr;gap:22px;align-items:start;}
+  @media(max-width:680px){.rangka-layout{grid-template-columns:1fr;}}
+  .skel-stage{background:var(--panel-2);border:1px solid var(--line);border-radius:14px;padding:14px;position:relative;}
+  .skel-stage svg{width:100%;height:auto;display:block;}
+  .hotspot{cursor:pointer;}
+  .hotspot circle.ring{fill:none;stroke:var(--amber);stroke-width:2.5;stroke-dasharray:4 3;transform-origin:center;animation:pulse 1.8s ease-in-out infinite;}
+  .hotspot.done circle.ring{stroke:var(--good);stroke-dasharray:none;animation:none;}
+  .hotspot.wrongflash circle.ring{stroke:var(--bad) !important;animation:none;}
+  @keyframes pulse{0%,100%{opacity:0.55;}50%{opacity:1;}}
+  .hotspot text{font-family:'JetBrains Mono';font-size:9px;fill:var(--ink);font-weight:700;}
+  .hotspot circle.dot{fill:var(--panel);stroke:var(--bone-dim);stroke-width:1;}
+  .hotspot.done circle.dot{fill:var(--good);stroke:var(--good);}
+
+  .tray-title{font-size:12px;color:var(--bone-dim);text-transform:uppercase;letter-spacing:1.5px;margin-bottom:10px;font-family:'JetBrains Mono';}
+  .tray{display:flex;flex-wrap:wrap;gap:8px;}
+  .chip{
+    background:var(--panel-2);border:1.5px solid var(--line);border-radius:20px;
+    padding:9px 14px;font-size:12.5px;font-weight:700;cursor:pointer;color:var(--bone);
+    transition:all 0.15s;
+  }
+  .chip:hover{border-color:var(--xray-dim);}
+  .chip.selected{background:var(--amber);color:#3A2400;border-color:var(--amber);}
+  .hint-box{margin-top:16px;font-size:12.5px;color:var(--bone-dim);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;line-height:1.5;}
+  .hint-box b{color:var(--amber);}
+
+  /* ---------- result overlay ---------- */
+  .result-panel{text-align:center;padding:16px 10px 6px;}
+  .result-stars{font-size:44px;letter-spacing:6px;margin:14px 0 6px;}
+  .result-stars span{color:var(--line);}
+  .result-stars span.on{color:var(--amber);}
+  .result-score{font-family:'JetBrains Mono';font-size:15px;color:var(--bone-dim);margin-bottom:22px;}
+  .result-score b{color:var(--xray);font-size:19px;}
+  .result-actions{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;}
+
+  /* ---------- certificate ---------- */
+  .cert-form{max-width:380px;margin:0 auto 24px;text-align:center;}
+  .cert-form input{
+    width:100%;background:var(--panel-2);border:1.5px solid var(--line);border-radius:10px;
+    color:var(--bone);font-family:'Nunito';font-size:14px;padding:12px 14px;margin-top:10px;text-align:center;
+  }
+  .cert-form input:focus{outline:none;border-color:var(--xray);}
+  .certificate{
+    background:linear-gradient(180deg,#F3EEDF,#EAE3CC);
+    color:#2A2110;border-radius:14px;padding:34px 26px;text-align:center;
+    border:3px solid var(--amber);position:relative;
+  }
+  .certificate .eb{font-family:'JetBrains Mono';font-size:11px;letter-spacing:3px;color:#8A6423;text-transform:uppercase;}
+  .certificate h2{font-family:'Baloo 2';font-size:26px;margin:8px 0 4px;color:#1F1706;}
+  .certificate .sub{font-size:12.5px;color:#5C4E28;margin-bottom:18px;}
+  .cert-name{font-family:'Baloo 2';font-size:30px;color:#7A4A12;margin:10px 0;border-bottom:2px solid #C9A967;display:inline-block;padding:0 20px 6px;}
+  .cert-desc{font-size:13px;color:#4A3E20;max-width:420px;margin:0 auto 18px;line-height:1.6;}
+  .cert-grid{display:flex;justify-content:center;gap:26px;margin:18px 0;flex-wrap:wrap;}
+  .cert-item{text-align:center;}
+  .cert-item .lbl{font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:#8A6423;font-family:'JetBrains Mono';}
+  .cert-item .val{font-size:18px;color:#3A2400;}
+  .cert-foot{margin-top:20px;font-size:11px;color:#8A6423;font-family:'JetBrains Mono';}
+
+  .confetti-piece{position:fixed;top:-10px;width:8px;height:14px;z-index:999;pointer-events:none;}
+
+  @media print{
+    body *{visibility:hidden;}
+    #screen-final, #screen-final *{visibility:visible;}
+    #screen-final{position:absolute;top:0;left:0;width:100%;}
+    .no-print{display:none !important;}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="topbar no-print">
+    <div class="brand">
+      <div class="brand-mark">✛</div>
+      <div class="brand-text">
+        <div class="t1">Lab Gerak Manusia</div>
+        <div class="t2">IPAS · Kelas VI</div>
+      </div>
+    </div>
+    <div class="stats">
+      <div class="stat-chip">Skor Total <b id="stat-score">0</b></div>
+      <div class="stat-chip">Bintang <b id="stat-stars">0/9</b></div>
+    </div>
+  </div>
+
+  <!-- ============ HOME ============ -->
+  <section class="screen active" id="screen-home">
+    <div class="scanner-frame">
+      <div class="corner tl"></div><div class="corner tr"></div><div class="corner bl"></div><div class="corner br"></div>
+      <div class="hero">
+        <div class="eyebrow">Pindai · Jelajahi · Kuasai</div>
+        <div class="skel-hero">
+          <svg viewBox="0 0 100 160" style="width:100%;">
+            <circle cx="50" cy="18" r="12" fill="none" stroke="var(--xray-dim)" stroke-width="2"/>
+            <line x1="50" y1="30" x2="50" y2="95" stroke="var(--xray-dim)" stroke-width="2"/>
+            <line x1="50" y1="38" x2="30" y2="42" stroke="var(--xray-dim)" stroke-width="2"/>
+            <line x1="50" y1="38" x2="70" y2="42" stroke="var(--xray-dim)" stroke-width="2"/>
+            <line x1="30" y1="42" x2="25" y2="75" stroke="var(--xray-dim)" stroke-width="2"/>
+            <line x1="70" y1="42" x2="75" y2="75" stroke="var(--xray-dim)" stroke-width="2"/>
+            <path d="M40,45 C33,55 33,65 38,72" fill="none" stroke="var(--xray-dim)" stroke-width="1.4"/>
+            <path d="M60,45 C67,55 67,65 62,72" fill="none" stroke="var(--xray-dim)" stroke-width="1.4"/>
+            <rect x="38" y="95" width="24" height="14" rx="6" fill="none" stroke="var(--xray-dim)" stroke-width="2"/>
+            <line x1="42" y1="109" x2="37" y2="140" stroke="var(--xray-dim)" stroke-width="2.4"/>
+            <line x1="58" y1="109" x2="63" y2="140" stroke="var(--xray-dim)" stroke-width="2.4"/>
+            <line x1="37" y1="140" x2="34" y2="158" stroke="var(--xray-dim)" stroke-width="1.6"/>
+            <line x1="63" y1="140" x2="66" y2="158" stroke="var(--xray-dim)" stroke-width="1.6"/>
+          </svg>
+          <div class="scan-line"></div>
+        </div>
+        <h1>Lab Gerak Manusia</h1>
+        <p>Nyalakan pemindai dan jelajahi rangka, sendi, serta otot penyusun tubuhmu lewat tiga misi seru. Kumpulkan bintang di setiap misi untuk meraih Sertifikat Penjelajah Tubuh!</p>
+      </div>
+
+      <div class="missions">
+        <div class="mission-card m-rangka" onclick="goTo('rangka')">
+          <div class="mission-icon">🦴</div>
+          <h3>Misi 1 · Susun Rangka</h3>
+          <p>Tempatkan nama tulang pada titik yang tepat di gambar rontgen tubuh.</p>
+          <div class="mission-stars" id="stars-rangka">★★★</div>
+        </div>
+        <div class="mission-card m-sendi" onclick="goTo('sendi')">
+          <div class="mission-icon">🔗</div>
+          <h3>Misi 2 · Cocokkan Sendi</h3>
+          <p>Jawab tantangan tentang jenis sendi dan arah geraknya secepat mungkin.</p>
+          <div class="mission-stars" id="stars-sendi">★★★</div>
+        </div>
+        <div class="mission-card m-otot" onclick="goTo('otot')">
+          <div class="mission-icon">💪</div>
+          <h3>Misi 3 · Uji Otot</h3>
+          <p>Buktikan pemahamanmu tentang jenis dan fungsi otot pada tubuh manusia.</p>
+          <div class="mission-stars" id="stars-otot">★★★</div>
+        </div>
+      </div>
+
+      <div class="cert-cta">
+        <button class="btn btn-ghost" onclick="goTo('final')"><span>🏅</span> Lihat Sertifikat Penjelajah</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GAME 1: RANGKA ============ -->
+  <section class="screen" id="screen-rangka">
+    <div class="scanner-frame">
+      <div class="game-head">
+        <div class="game-title">🦴 Susun Rangka</div>
+        <a class="back-link no-print" onclick="goTo('home')">← Kembali ke menu</a>
+      </div>
+      <div class="progress-row">
+        <div class="progress-track"><div class="progress-fill" id="rangka-progress" style="width:0%"></div></div>
+        <div class="progress-label"><span id="rangka-done">0</span>/9 tulang terpasang</div>
+      </div>
+
+      <div class="rangka-layout">
+        <div class="skel-stage">
+          <svg viewBox="0 0 320 640" id="skel-svg">
+            <ellipse cx="160" cy="70" rx="40" ry="46" fill="none" stroke="var(--bone-dim)" stroke-width="2.5"/>
+            <ellipse cx="160" cy="116" rx="20" ry="13" fill="none" stroke="var(--bone-dim)" stroke-width="2"/>
+            <ellipse cx="146" cy="64" rx="7" ry="9" fill="var(--ink)"/>
+            <ellipse cx="174" cy="64" rx="7" ry="9" fill="var(--ink)"/>
+            <rect x="153" y="120" width="14" height="1" fill="none"/>
+            <path d="M160,130 L110,148" stroke="var(--bone-dim)" stroke-width="6" stroke-linecap="round"/>
+            <path d="M160,130 L210,148" stroke="var(--bone-dim)" stroke-width="6" stroke-linecap="round"/>
+            <path d="M150,150 C118,158 104,175 108,200 C112,225 118,240 122,258" fill="none" stroke="var(--bone-dim)" stroke-width="2"/>
+            <path d="M170,150 C202,158 216,175 212,200 C208,225 202,240 198,258" fill="none" stroke="var(--bone-dim)" stroke-width="2"/>
+            <path d="M155,160 C132,166 124,178 127,196" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+            <path d="M165,160 C188,166 196,178 193,196" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+            <path d="M153,180 C133,185 127,196 130,212" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+            <path d="M167,180 C187,185 193,196 190,212" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+            <line x1="160" y1="122" x2="160" y2="374" stroke="var(--bone-dim)" stroke-width="1" stroke-dasharray="1 5"/>
+            <g id="spine">
+              <rect x="154" y="122" width="12" height="12" rx="3" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+              <rect x="154" y="138" width="12" height="12" rx="3" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+              <rect x="154" y="154" width="12" height="12" rx="3" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+              <rect x="154" y="170" width="12" height="12" rx="3" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+              <rect x="154" y="186" width="12" height="12" rx="3" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+              <rect x="154" y="202" width="12" height="12" rx="3" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+              <rect x="154" y="218" width="12" height="12" rx="3" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+              <rect x="154" y="234" width="12" height="12" rx="3" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+              <rect x="154" y="250" width="12" height="12" rx="3" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+              <rect x="154" y="266" width="12" height="12" rx="3" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+              <rect x="154" y="282" width="12" height="12" rx="3" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+              <rect x="154" y="298" width="12" height="12" rx="3" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+              <rect x="154" y="314" width="12" height="12" rx="3" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+              <rect x="154" y="330" width="12" height="12" rx="3" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+              <rect x="154" y="346" width="12" height="12" rx="3" fill="none" stroke="var(--bone-dim)" stroke-width="1.6"/>
+            </g>
+            <line x1="108" y1="148" x2="96" y2="258" stroke="var(--bone-dim)" stroke-width="9" stroke-linecap="round"/>
+            <line x1="212" y1="148" x2="224" y2="258" stroke="var(--bone-dim)" stroke-width="9" stroke-linecap="round"/>
+            <line x1="93" y1="258" x2="84" y2="348" stroke="var(--bone-dim)" stroke-width="5.5" stroke-linecap="round"/>
+            <line x1="103" y1="258" x2="96" y2="348" stroke="var(--bone-dim)" stroke-width="5.5" stroke-linecap="round"/>
+            <line x1="227" y1="258" x2="236" y2="348" stroke="var(--bone-dim)" stroke-width="5.5" stroke-linecap="round"/>
+            <line x1="217" y1="258" x2="224" y2="348" stroke="var(--bone-dim)" stroke-width="5.5" stroke-linecap="round"/>
+            <ellipse cx="82" cy="358" rx="9" ry="13" fill="none" stroke="var(--bone-dim)" stroke-width="1.8"/>
+            <ellipse cx="238" cy="358" rx="9" ry="13" fill="none" stroke="var(--bone-dim)" stroke-width="1.8"/>
+            <rect x="118" y="374" width="84" height="46" rx="22" fill="none" stroke="var(--bone-dim)" stroke-width="2.2"/>
+            <line x1="134" y1="428" x2="126" y2="512" stroke="var(--bone-dim)" stroke-width="13" stroke-linecap="round"/>
+            <line x1="186" y1="428" x2="194" y2="512" stroke="var(--bone-dim)" stroke-width="13" stroke-linecap="round"/>
+            <line x1="120" y1="518" x2="112" y2="602" stroke="var(--bone-dim)" stroke-width="6.5" stroke-linecap="round"/>
+            <line x1="132" y1="518" x2="124" y2="602" stroke="var(--bone-dim)" stroke-width="6.5" stroke-linecap="round"/>
+            <line x1="200" y1="518" x2="208" y2="602" stroke="var(--bone-dim)" stroke-width="6.5" stroke-linecap="round"/>
+            <line x1="188" y1="518" x2="196" y2="602" stroke="var(--bone-dim)" stroke-width="6.5" stroke-linecap="round"/>
+            <ellipse cx="115" cy="616" rx="20" ry="8" fill="none" stroke="var(--bone-dim)" stroke-width="1.8"/>
+            <ellipse cx="205" cy="616" rx="20" ry="8" fill="none" stroke="var(--bone-dim)" stroke-width="1.8"/>
+
+            <g id="hotspots"></g>
+          </svg>
+        </div>
+
+        <div>
+          <div class="tray-title">Pilih label, lalu ketuk titik yang sesuai</div>
+          <div class="tray" id="rangka-tray"></div>
+          <div class="hint-box" id="rangka-hint">👆 Ketuk salah satu label tulang di atas, lalu ketuk lingkaran berkedip pada gambar untuk memasangkannya.</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GAME 2: SENDI (quiz) ============ -->
+  <section class="screen" id="screen-sendi">
+    <div class="scanner-frame">
+      <div class="game-head">
+        <div class="game-title">🔗 Cocokkan Sendi</div>
+        <a class="back-link no-print" onclick="goTo('home')">← Kembali ke menu</a>
+      </div>
+      <div class="progress-row">
+        <div class="progress-track"><div class="progress-fill" id="sendi-progress" style="width:0%"></div></div>
+        <div class="progress-label"><span id="sendi-qnum">1</span>/6</div>
+      </div>
+      <div class="timer-track"><div class="timer-fill" id="sendi-timer"></div></div>
+      <div class="q-card">
+        <p class="q-text" id="sendi-qtext">-</p>
+      </div>
+      <div class="options" id="sendi-options"></div>
+      <div class="explain" id="sendi-explain"></div>
+      <div class="next-row"><button class="btn btn-amber" id="sendi-next" style="display:none" onclick="nextQuestion('sendi')">Lanjut →</button></div>
+    </div>
+  </section>
+
+  <!-- ============ GAME 3: OTOT (quiz) ============ -->
+  <section class="screen" id="screen-otot">
+    <div class="scanner-frame">
+      <div class="game-head">
+        <div class="game-title">💪 Uji Otot</div>
+        <a class="back-link no-print" onclick="goTo('home')">← Kembali ke menu</a>
+      </div>
+      <div class="progress-row">
+        <div class="progress-track"><div class="progress-fill" id="otot-progress" style="width:0%"></div></div>
+        <div class="progress-label"><span id="otot-qnum">1</span>/6</div>
+      </div>
+      <div class="timer-track"><div class="timer-fill" id="otot-timer"></div></div>
+      <div class="q-card">
+        <p class="q-text" id="otot-qtext">-</p>
+      </div>
+      <div class="options" id="otot-options"></div>
+      <div class="explain" id="otot-explain"></div>
+      <div class="next-row"><button class="btn btn-amber" id="otot-next" style="display:none" onclick="nextQuestion('otot')">Lanjut →</button></div>
+    </div>
+  </section>
+
+  <!-- ============ RESULT OVERLAY ============ -->
+  <section class="screen" id="screen-result">
+    <div class="scanner-frame result-panel">
+      <div class="eyebrow" id="result-title">Misi Selesai</div>
+      <div class="result-stars" id="result-stars">★★★</div>
+      <div class="result-score">Skor misi ini: <b id="result-score">0</b></div>
+      <div class="result-actions">
+        <button class="btn btn-ghost" id="result-retry">Ulangi Misi</button>
+        <button class="btn btn-amber" id="result-continue">Lanjut →</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ CERTIFICATE ============ -->
+  <section class="screen" id="screen-final">
+    <div class="scanner-frame">
+      <div class="game-head no-print">
+        <div class="game-title">🏅 Sertifikat</div>
+        <a class="back-link" onclick="goTo('home')">← Kembali ke menu</a>
+      </div>
+      <div class="cert-form no-print">
+        <label class="tray-title">Nama Penjelajah</label>
+        <input type="text" id="cert-name-input" placeholder="Tulis namamu di sini" oninput="updateCert()">
+      </div>
+      <div class="certificate">
+        <div class="eb">Lab Gerak Manusia</div>
+        <h2>Sertifikat Penjelajah Tubuh</h2>
+        <div class="sub">Diberikan kepada</div>
+        <div class="cert-name" id="cert-name">.....................................</div>
+        <div class="cert-desc">Atas keberhasilan menjelajahi dan memahami sistem gerak manusia: rangka, sendi, dan otot, melalui Lab Gerak Manusia.</div>
+        <div class="cert-grid">
+          <div class="cert-item"><div class="lbl">Rangka</div><div class="val" id="cert-rangka">☆☆☆</div></div>
+          <div class="cert-item"><div class="lbl">Sendi</div><div class="val" id="cert-sendi">☆☆☆</div></div>
+          <div class="cert-item"><div class="lbl">Otot</div><div class="val" id="cert-otot">☆☆☆</div></div>
+          <div class="cert-item"><div class="lbl">Skor Total</div><div class="val" id="cert-score">0</div></div>
+        </div>
+        <div class="cert-foot" id="cert-date">SDN UMBUL TENGAH 2 · IPAS KELAS VI</div>
+      </div>
+      <div class="cert-cta no-print">
+        <button class="btn btn-amber" onclick="window.print()"><span>🖨️</span> Cetak Sertifikat</button>
+        <button class="btn btn-ghost" onclick="resetAll()">🔄 Main Lagi dari Awal</button>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+/* ================= STATE ================= */
+const state = {
+  score: { rangka:0, sendi:0, otot:0 },
+  stars: { rangka:0, sendi:0, otot:0 },
+  completed: { rangka:false, sendi:false, otot:false }
+};
+
+function totalScore(){ return state.score.rangka + state.score.sendi + state.score.otot; }
+function totalStars(){ return state.stars.rangka + state.stars.sendi + state.stars.otot; }
+
+function renderTopbar(){
+  document.getElementById('stat-score').textContent = totalScore();
+  document.getElementById('stat-stars').textContent = totalStars() + '/9';
+  ['rangka','sendi','otot'].forEach(k=>{
+    const el = document.getElementById('stars-'+k);
+    const s = state.stars[k];
+    el.innerHTML = '★★★'.split('').map((c,i)=> i<s ? '<span style="color:var(--amber)">★</span>' : '<span style="color:var(--line)">★</span>').join('');
+  });
+}
+
+function goTo(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+name).classList.add('active');
+  window.scrollTo({top:0, behavior:'smooth'});
+  if(name==='rangka') initRangka();
+  if(name==='sendi') initQuiz('sendi');
+  if(name==='otot') initQuiz('otot');
+  if(name==='final') updateCert();
+  renderTopbar();
+}
+
+/* ================= GAME 1: RANGKA ================= */
+const rangkaItems = [
+  {id:'tengkorak', label:'Tengkorak', x:160, y:70},
+  {id:'selangka', label:'Tulang Selangka', x:130, y:143},
+  {id:'rusuk', label:'Tulang Rusuk', x:160, y:195},
+  {id:'belakang', label:'Tulang Belakang', x:160, y:345},
+  {id:'lengan-atas', label:'Tulang Lengan Atas (Humerus)', x:102, y:205},
+  {id:'lengan-bawah', label:'Tulang Hasta & Pengumpil', x:92, y:305},
+  {id:'panggul', label:'Tulang Panggul', x:160, y:405},
+  {id:'paha', label:'Tulang Paha (Femur)', x:192, y:470},
+  {id:'kering', label:'Tulang Kering (Tibia)', x:206, y:562}
+];
+let rangkaProgress = {};
+let rangkaSelected = null;
+let rangkaAttempts = {};
+let rangkaInited = false;
+
+function initRangka(){
+  if(rangkaInited) return;
+  rangkaInited = true;
+  rangkaProgress = {};
+  rangkaAttempts = {};
+  rangkaItems.forEach(it=>{ rangkaAttempts[it.id]=0; });
+
+  const hotspotsG = document.getElementById('hotspots');
+  hotspotsG.innerHTML = '';
+  rangkaItems.forEach(it=>{
+    const g = document.createElementNS('http://www.w3.org/2000/svg','g');
+    g.setAttribute('class','hotspot');
+    g.setAttribute('data-id', it.id);
+    g.innerHTML = `
+      <circle class="dot" cx="${it.x}" cy="${it.y}" r="9"></circle>
+      <circle class="ring" cx="${it.x}" cy="${it.y}" r="13"></circle>
+    `;
+    g.addEventListener('click', ()=>handleHotspotClick(it.id));
+    hotspotsG.appendChild(g);
+  });
+
+  const tray = document.getElementById('rangka-tray');
+  tray.innerHTML = '';
+  const shuffled = [...rangkaItems].sort(()=>Math.random()-0.5);
+  shuffled.forEach(it=>{
+    const chip = document.createElement('div');
+    chip.className='chip';
+    chip.textContent = it.label;
+    chip.dataset.id = it.id;
+    chip.addEventListener('click', ()=>selectChip(it.id, chip));
+    tray.appendChild(chip);
+  });
+
+  rangkaSelected = null;
+  updateRangkaProgress();
+}
+
+function selectChip(id, chipEl){
+  if(rangkaProgress[id]) return;
+  document.querySelectorAll('#rangka-tray .chip').forEach(c=>c.classList.remove('selected'));
+  chipEl.classList.add('selected');
+  rangkaSelected = id;
+  document.getElementById('rangka-hint').innerHTML = '✅ <b style="color:var(--amber)">'+ chipEl.textContent +'</b> dipilih. Sekarang ketuk titik yang menurutmu tepat pada gambar.';
+}
+
+function handleHotspotClick(hotId){
+  if(rangkaProgress[hotId]) return;
+  if(!rangkaSelected){
+    document.getElementById('rangka-hint').textContent = '⚠️ Pilih dulu salah satu label tulang di daftar sebelah kanan.';
+    return;
+  }
+  const hotEl = document.querySelector('.hotspot[data-id="'+hotId+'"]');
+  if(rangkaSelected === hotId){
+    rangkaProgress[hotId] = true;
+    hotEl.classList.add('done');
+    const chip = document.querySelector('.chip[data-id="'+hotId+'"]');
+    chip.style.display='none';
+    const pts = Math.max(2, 10 - rangkaAttempts[hotId]*3);
+    state.score.rangka += pts;
+    document.getElementById('rangka-hint').innerHTML = '🎉 Tepat! <b style="color:var(--good)">+'+pts+' poin</b>. Lanjutkan memasang tulang lainnya.';
+    rangkaSelected = null;
+    updateRangkaProgress();
+    renderTopbar();
+    if(Object.keys(rangkaProgress).length === rangkaItems.length){
+      setTimeout(()=>finishGame('rangka'), 500);
+    }
+  } else {
+    rangkaAttempts[hotId] = (rangkaAttempts[hotId]||0) + 1;
+    hotEl.classList.add('wrongflash');
+    setTimeout(()=>hotEl.classList.remove('wrongflash'), 450);
+    document.getElementById('rangka-hint').textContent = '❌ Belum tepat, coba titik lain. Label masih terpilih, silakan coba lagi.';
+  }
+}
+
+function updateRangkaProgress(){
+  const done = Object.keys(rangkaProgress).length;
+  document.getElementById('rangka-done').textContent = done;
+  document.getElementById('rangka-progress').style.width = (done/rangkaItems.length*100)+'%';
+}
+
+/* ================= QUIZ ENGINE (Sendi & Otot) ================= */
+const quizData = {
+  sendi: [
+    {q:"Sendi apa yang memungkinkan siku menekuk hanya satu arah, seperti engsel pintu?", opts:["Sendi Engsel","Sendi Peluru","Sendi Pelana","Sendi Putar"], correct:0,
+     exp:"<b>Sendi Engsel</b> bekerja seperti engsel pintu sehingga hanya bisa bergerak satu arah. Sendi ini ditemukan pada siku dan lutut."},
+    {q:"Sendi pada bahu yang memungkinkan gerakan memutar ke segala arah disebut …", opts:["Sendi Peluru","Sendi Engsel","Sendi Geser","Sendi Pelana"], correct:0,
+     exp:"<b>Sendi Peluru</b> memungkinkan gerakan paling bebas ke segala arah, ditemukan pada bahu dan panggul."},
+    {q:"Sendi antar ruas tulang belakang yang memungkinkan gerakan terbatas seperti membungkuk disebut …", opts:["Sendi Geser","Sendi Putar","Sendi Peluru","Sendi Engsel"], correct:0,
+     exp:"<b>Sendi Geser</b> memungkinkan pergeseran kecil antar tulang, seperti pada ruas tulang belakang dan pergelangan tangan."},
+    {q:"Sendi yang menghubungkan tulang leher pertama sehingga kepala bisa menggeleng disebut …", opts:["Sendi Putar","Sendi Pelana","Sendi Engsel","Sendi Peluru"], correct:0,
+     exp:"<b>Sendi Putar</b> memungkinkan gerakan rotasi, contohnya pada leher saat kita menggeleng."},
+    {q:"Sendi pada ibu jari yang memungkinkan gerakan dua arah (seperti menjepit) disebut …", opts:["Sendi Pelana","Sendi Putar","Sendi Engsel","Sendi Geser"], correct:0,
+     exp:"<b>Sendi Pelana</b> ditemukan pada pangkal ibu jari dan memungkinkan gerakan dua arah, sehingga kita bisa menjepit benda."},
+    {q:"Manakah pasangan tulang dan jenis sendi berikut yang paling TEPAT?", opts:["Lutut – Sendi Engsel","Bahu – Sendi Engsel","Leher – Sendi Peluru","Ibu jari – Sendi Putar"], correct:0,
+     exp:"<b>Lutut</b> menggunakan <b>sendi engsel</b> karena hanya bergerak satu arah, mirip dengan siku."}
+  ],
+  otot: [
+    {q:"Otot yang bekerja sesuai kehendak kita, misalnya saat menulis atau berjalan, disebut …", opts:["Otot Lurik (Rangka)","Otot Polos","Otot Jantung","Otot Licin"], correct:0,
+     exp:"<b>Otot Lurik</b> (otot rangka) melekat pada tulang dan bekerja secara sadar, sesuai kehendak kita."},
+    {q:"Otot yang bekerja terus-menerus tanpa kita sadari, misalnya pada dinding usus, disebut …", opts:["Otot Polos","Otot Lurik","Otot Jantung","Otot Rangka"], correct:0,
+     exp:"<b>Otot Polos</b> bekerja di luar kesadaran kita dan ditemukan pada organ dalam seperti usus dan lambung."},
+    {q:"Otot yang hanya ditemukan pada jantung dan bekerja seumur hidup tanpa lelah disebut …", opts:["Otot Jantung","Otot Lurik","Otot Polos","Otot Licin"], correct:0,
+     exp:"<b>Otot Jantung</b> bersifat khusus: bekerja tanpa kita sadari namun memiliki garis lurik seperti otot rangka."},
+    {q:"Apa fungsi utama otot dalam sistem gerak manusia?", opts:["Menggerakkan tulang dengan cara berkontraksi","Membentuk sel darah","Menyimpan kalsium","Melindungi otak"], correct:0,
+     exp:"Otot <b>berkontraksi</b> (memendek) dan <b>berelaksasi</b> (memanjang) untuk menggerakkan tulang tempatnya melekat."},
+    {q:"Mengapa otot disebut alat gerak aktif, sedangkan tulang disebut alat gerak pasif?", opts:["Karena otot yang berkontraksi menggerakkan tulang, sedangkan tulang hanya mengikuti","Karena tulang lebih besar dari otot","Karena otot tidak menempel pada tulang","Karena tulang bergerak sendiri tanpa otot"], correct:0,
+     exp:"Otot secara aktif berkontraksi untuk menggerakkan tulang, sedangkan tulang bersifat pasif dan hanya mengikuti tarikan otot."},
+    {q:"Berikut ini yang BUKAN cara menjaga kesehatan otot adalah …", opts:["Begadang setiap malam","Berolahraga teratur","Mengonsumsi makanan bergizi seimbang","Melakukan pemanasan sebelum berolahraga"], correct:0,
+     exp:"Istirahat yang cukup penting untuk pemulihan otot. <b>Begadang</b> justru dapat mengganggu kesehatan otot dan tubuh."}
+  ]
+};
+
+let quizState = {};
+
+function initQuiz(key){
+  quizState[key] = { idx:0, score:0, streak:0, order: shuffleOptions(quizData[key]), timer:null, timeLeft:20 };
+  document.getElementById(key+'-next').style.display='none';
+  renderQuestion(key);
+}
+
+function shuffleOptions(list){
+  return list.map(item=>{
+    const opts = item.opts.map((text,i)=>({text, isCorrect: i===item.correct}));
+    for(let i=opts.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [opts[i],opts[j]]=[opts[j],opts[i]]; }
+    return {q:item.q, exp:item.exp, opts};
+  });
+}
+
+function renderQuestion(key){
+  const st = quizState[key];
+  const item = st.order[st.idx];
+  document.getElementById(key+'-qtext').innerHTML = item.q;
+  document.getElementById(key+'-qnum').textContent = st.idx+1;
+  document.getElementById(key+'-progress').style.width = ((st.idx)/quizData[key].length*100)+'%';
+  document.getElementById(key+'-explain').classList.remove('show');
+  document.getElementById(key+'-next').style.display='none';
+
+  const optsEl = document.getElementById(key+'-options');
+  optsEl.innerHTML='';
+  const letters=['A','B','C','D'];
+  item.opts.forEach((opt,i)=>{
+    const div = document.createElement('div');
+    div.className='opt';
+    div.innerHTML = `<span class="letter">${letters[i]}</span><span>${opt.text}</span>`;
+    div.addEventListener('click', ()=>answerQuestion(key, i, div));
+    optsEl.appendChild(div);
+  });
+
+  st.timeLeft = 20;
+  const timerFill = document.getElementById(key+'-timer');
+  timerFill.style.transition='none';
+  timerFill.style.width='100%';
+  clearInterval(st.timer);
+  requestAnimationFrame(()=>{
+    timerFill.style.transition='width 20s linear';
+    timerFill.style.width='0%';
+  });
+  st.timer = setTimeout(()=>{ answerQuestion(key, -1, null); }, 20000);
+}
+
+function answerQuestion(key, chosenIdx, chosenEl){
+  const st = quizState[key];
+  const item = st.order[st.idx];
+  clearTimeout(st.timer);
+  document.getElementById(key+'-timer').style.transition='none';
+
+  const optsEl = document.getElementById(key+'-options');
+  const children = [...optsEl.children];
+  children.forEach(c=>c.classList.add('locked'));
+
+  const correctIdx = item.opts.findIndex(o=>o.isCorrect);
+  children[correctIdx].classList.add('correct');
+
+  let pts = 0;
+  if(chosenIdx === correctIdx){
+    st.streak++;
+    pts = 10 + Math.min(st.streak-1,3)*2;
+    st.score += pts;
+  } else {
+    st.streak = 0;
+    if(chosenEl) chosenEl.classList.add('wrong');
+  }
+
+  const expEl = document.getElementById(key+'-explain');
+  const streakTxt = st.streak>=2 ? ` <span class="streak-badge">🔥 Runtutan ${st.streak}!</span>` : '';
+  expEl.innerHTML = item.exp + (chosenIdx===correctIdx ? ` <br><br><b style="color:var(--good)">+${pts} poin</b>${streakTxt}` : `<br><br><b style="color:var(--bad)">Belum tepat.</b> Yuk perhatikan penjelasannya!`);
+  expEl.classList.add('show');
+
+  document.getElementById(key+'-next').style.display='inline-flex';
+  document.getElementById(key+'-next').textContent = st.idx < quizData[key].length-1 ? 'Lanjut →' : 'Lihat Hasil →';
+}
+
+function nextQuestion(key){
+  const st = quizState[key];
+  st.idx++;
+  if(st.idx >= quizData[key].length){
+    document.getElementById(key+'-progress').style.width='100%';
+    state.score[key] = st.score;
+    finishGame(key);
+  } else {
+    renderQuestion(key);
+  }
+}
+
+/* ================= FINISH / RESULT ================= */
+function finishGame(key){
+  const maxScore = key==='rangka' ? rangkaItems.length*10 : quizData[key].length*16;
+  const sc = state.score[key];
+  const pct = sc/maxScore;
+  let stars = 0;
+  if(pct>=0.9) stars=3; else if(pct>=0.7) stars=2; else if(pct>=0.5) stars=1;
+  state.stars[key] = stars;
+  state.completed[key] = true;
+
+  const titleMap = {rangka:'Misi Rangka Selesai', sendi:'Misi Sendi Selesai', otot:'Misi Otot Selesai'};
+  document.getElementById('result-title').textContent = titleMap[key];
+  document.getElementById('result-score').textContent = sc;
+  const starsHTML = [0,1,2].map(i=> i<stars ? '<span class="on">★</span>' : '<span>★</span>').join('');
+  document.getElementById('result-stars').innerHTML = starsHTML;
+
+  document.getElementById('result-retry').onclick = ()=>{
+    if(key==='rangka'){ rangkaInited=false; }
+    goTo(key);
+  };
+  const order = ['rangka','sendi','otot'];
+  const nextKey = order[order.indexOf(key)+1];
+  const contBtn = document.getElementById('result-continue');
+  if(nextKey){
+    contBtn.textContent = 'Lanjut Misi Berikutnya →';
+    contBtn.onclick = ()=> goTo(nextKey);
+  } else {
+    contBtn.textContent = 'Lihat Sertifikat 🏅';
+    contBtn.onclick = ()=> goTo('final');
+  }
+
+  if(stars>0) launchConfetti();
+  goTo('result');
+}
+
+/* ================= CERTIFICATE ================= */
+function updateCert(){
+  const name = document.getElementById('cert-name-input').value.trim();
+  document.getElementById('cert-name').textContent = name || '.....................................';
+  document.getElementById('cert-rangka').textContent = starGlyphs(state.stars.rangka);
+  document.getElementById('cert-sendi').textContent = starGlyphs(state.stars.sendi);
+  document.getElementById('cert-otot').textContent = starGlyphs(state.stars.otot);
+  document.getElementById('cert-score').textContent = totalScore();
+  const d = new Date();
+  document.getElementById('cert-date').textContent = 'SDN UMBUL TENGAH 2 · IPAS KELAS VI · ' + d.toLocaleDateString('id-ID',{day:'numeric',month:'long',year:'numeric'});
+}
+function starGlyphs(n){ return '★'.repeat(n) + '☆'.repeat(3-n); }
+
+/* ================= CONFETTI ================= */
+function launchConfetti(){
+  const colors = ['#FFB648','#7FDCEC','#63D99A','#F3EEDF'];
+  for(let i=0;i<26;i++){
+    const p = document.createElement('div');
+    p.className='confetti-piece';
+    p.style.left = Math.random()*100+'vw';
+    p.style.background = colors[Math.floor(Math.random()*colors.length)];
+    p.style.transform = 'rotate('+(Math.random()*360)+'deg)';
+    p.style.animation = 'confetti-fall '+(2.2+Math.random()*1.3)+'s ease-in forwards';
+    document.body.appendChild(p);
+    setTimeout(()=>p.remove(), 3800);
+  }
+}
+const style = document.createElement('style');
+style.textContent = '@keyframes confetti-fall{to{transform:translateY(100vh) rotate(360deg);opacity:0.3;}}';
+document.head.appendChild(style);
+
+function resetAll(){
+  state.score = { rangka:0, sendi:0, otot:0 };
+  state.stars = { rangka:0, sendi:0, otot:0 };
+  state.completed = { rangka:false, sendi:false, otot:false };
+  rangkaInited = false;
+  document.getElementById('cert-name-input').value='';
+  goTo('home');
+}
+
+renderTopbar();
+</script>
+</body>
+</html>
